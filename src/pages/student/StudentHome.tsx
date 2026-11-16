@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
 import { CalendarClock, ClipboardCheck, FlaskConical, MapPin, PlayCircle, Radio, Video } from 'lucide-react'
-import { courseById, courses, lecturerName, liveSessionId, personas, sessions, studentCourseIds } from '../../data/mock'
-import { Badge, Bar, LiveBadge, Metric, PageHead, Panel, daysLeft, fmtDue } from '../../components/ui'
+import { courseById, courses, lecturerName, liveSessionId, personas, recordings, sessions, studentCourseIds } from '../../data/mock'
+import { Badge, Bar, LiveBadge, Metric, PageHead, Panel, daysLeft, fmtDate, fmtDue } from '../../components/ui'
+import Timetable from '../shared/Timetable'
+import { recordingLink } from './RecordingPlayer'
 import { useDemo } from '../../store/DemoStore'
 import { labFor } from './labAccess'
 import { limitOf, totalMarks } from '../../data/labs'
@@ -24,6 +26,10 @@ export default function StudentHome() {
   const credits = mine.reduce((n, c) => n + c.credits, 0)
   const lab = labFor(state.liveAssignments)
   const labT = useLabClock(lab)
+  const newRecs = recordings
+    .filter((r) => studentCourseIds.includes(r.courseId))
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 3)
   const anns = state.announcements.filter((a) => !a.courseId || studentCourseIds.includes(a.courseId)).slice(0, 3)
 
   // next unfinished item per course
@@ -109,7 +115,11 @@ export default function StudentHome() {
 
       <div className="grid g-main-side">
         <div className="stack">
-          <Panel title="Today" sub="Wednesday, 21 October" action={<Link to="/student/timetable" className="link-btn">Full timetable</Link>} bodyClass="panel-body tight">
+          <Panel title="Today" sub="Wednesday, 21 October" action={
+              <button className="link-btn" onClick={() => document.getElementById('week-timetable')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+                See the whole week
+              </button>
+            } bodyClass="panel-body tight">
             <div className="timeline">
               {today.map((s) => {
                 const c = courseById(s.courseId)!
@@ -138,7 +148,7 @@ export default function StudentHome() {
                             Join
                           </Link>
                         ) : s.status === 'ended' ? (
-                          <Link to="/student/recordings" className="btn sm secondary">
+                          <Link to={`/student/courses/${s.courseId}?tab=recordings`} className="btn sm secondary">
                             Watch recording
                           </Link>
                         ) : (
@@ -223,20 +233,17 @@ export default function StudentHome() {
 
           <Panel title="New recordings" bodyClass="panel-body tight">
             <div className="list">
-              {[
-                ['WIA2005', 'Lecture 13: Dynamic programming II', 'This morning'],
-                ['WIE2003', 'Lecture 6: Statistics refresher', 'Yesterday'],
-              ].map(([code, t, when]) => (
-                <Link key={t} to="/student/recordings" className="list-item clickable" style={{ textDecoration: 'none', color: 'inherit' }}>
+              {newRecs.map((r) => (
+                <Link key={r.id} to={recordingLink(r.id)} className="list-item clickable" style={{ textDecoration: 'none', color: 'inherit' }}>
                   <span className="icon-tile sm" style={{ background: 'var(--red-50)', color: 'var(--red)' }}>
                     <PlayCircle size={16} />
                   </span>
                   <div className="grow">
                     <div className="title" style={{ fontSize: 13 }}>
-                      {code} {t}
+                      {courseById(r.courseId)?.code} {r.title}
                     </div>
                     <div className="sub xs row" style={{ gap: 4 }}>
-                      <CalendarClock size={12} /> {when}
+                      <CalendarClock size={12} /> {fmtDate(r.date)}, {r.duration}
                     </div>
                   </div>
                 </Link>
@@ -245,6 +252,8 @@ export default function StudentHome() {
           </Panel>
         </div>
       </div>
+
+      <Timetable role="student" embedded />
     </>
   )
 }

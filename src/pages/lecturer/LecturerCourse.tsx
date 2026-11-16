@@ -1,21 +1,26 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { BookOpen, CaptionsOff, Captions, ClipboardPlus, PlayCircle, Plus, Radio, Search, UploadCloud } from 'lucide-react'
 import { PageHead, Panel, Badge, Avatar, Bar, Modal, Empty, Tabs, riskTone, statusTone, fmtDue, fmtDate } from '../../components/ui'
 import { courseById, lecturerName, liveSessionId, recordings, roster, sessions, TEACHING_WEEK } from '../../data/mock'
 import type { Assignment, MaterialType } from '../../data/types'
 import { useDemo } from '../../store/DemoStore'
 import { MaterialIcon, materialLabel, materialTint, nextSlot } from './lecturerUtils'
+import { CourseInsights, needSupport } from './CourseInsights'
 import '../../styles/lecturer.css'
 
-type Tab = 'content' | 'assignments' | 'students' | 'recordings'
+type Tab = 'content' | 'insights' | 'assignments' | 'students' | 'recordings'
+const TABS: Tab[] = ['content', 'insights', 'assignments', 'students', 'recordings']
 const types: MaterialType[] = ['slides', 'pdf', 'video', 'quiz', 'lab', 'link']
 
 export default function LecturerCourse() {
   const { courseId = '' } = useParams()
   const course = courseById(courseId)
   const { state, update, log, toast } = useDemo()
-  const [tab, setTab] = useState<Tab>('content')
+  const [params, setParams] = useSearchParams()
+  const asked = params.get('tab') as Tab | null
+  const tab: Tab = asked && TABS.includes(asked) ? asked : 'content'
+  const setTab = (t: Tab) => setParams(t === 'content' ? {} : { tab: t }, { replace: true })
   const [addOpen, setAddOpen] = useState(false)
   const [asgOpen, setAsgOpen] = useState(false)
   const [q, setQ] = useState('')
@@ -168,6 +173,7 @@ export default function LecturerCourse() {
         onChange={setTab}
         tabs={[
           { id: 'content', label: 'Content' },
+          { id: 'insights', label: <>Insights <Badge tone="red">{needSupport().length}</Badge></> },
           { id: 'assignments', label: <>Assessments <Badge>{asg.length}</Badge></> },
           { id: 'students', label: <>Students <Badge>{course.enrolled}</Badge></> },
           { id: 'recordings', label: 'Recordings' },
@@ -225,6 +231,8 @@ export default function LecturerCourse() {
           })}
         </div>
       )}
+
+      {tab === 'insights' && <CourseInsights course={course} />}
 
       {tab === 'assignments' && (
         <Panel

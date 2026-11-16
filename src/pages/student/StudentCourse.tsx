@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { CheckCircle2, ChevronDown, Circle, Download, MessageCircle, PlayCircle, Radio } from 'lucide-react'
 import { courseById, lecturerName, liveSessionId, recordings, TEACHING_WEEK } from '../../data/mock'
 import type { Material } from '../../data/types'
@@ -8,14 +8,21 @@ import { useDemo } from '../../store/DemoStore'
 import NotFound from '../NotFound'
 import { MaterialIcon, materialLabel, materialTint } from '../lecturer/lecturerUtils'
 import { CoverPattern } from '../lecturer/LecturerCourses'
+import { RecordingPlayer } from './RecordingPlayer'
 
 type Tab = 'content' | 'assess' | 'recordings' | 'discussion' | 'about'
+const TABS: Tab[] = ['content', 'assess', 'recordings', 'discussion', 'about']
 
 export default function StudentCourse() {
   const { courseId = '' } = useParams()
   const c = courseById(courseId)
   const { state, update, toast } = useDemo()
-  const [tab, setTab] = useState<Tab>('content')
+  const [params, setParams] = useSearchParams()
+  const asked = params.get('tab') as Tab | null
+  const tab: Tab = asked && TABS.includes(asked) ? asked : 'content'
+  const playId = params.get('play')
+  const setTab = (t: Tab) => setParams(t === 'content' ? {} : { tab: t }, { replace: true })
+  const play = (id: string | null) => setParams(id ? { tab: 'recordings', play: id } : { tab: 'recordings' }, { replace: !id })
   const [openWeek, setOpenWeek] = useState<number>(TEACHING_WEEK)
   const [viewing, setViewing] = useState<Material | null>(null)
   const [post, setPost] = useState('')
@@ -82,7 +89,7 @@ export default function StudentCourse() {
         tabs={[
           { id: 'content', label: 'Content' },
           { id: 'assess', label: <>Assessments <Badge>{mine.length}</Badge></> },
-          { id: 'recordings', label: 'Recordings' },
+          { id: 'recordings', label: <>Recordings <Badge>{recs.length}</Badge></> },
           { id: 'discussion', label: 'Discussion' },
           { id: 'about', label: 'About' },
         ]}
@@ -170,27 +177,33 @@ export default function StudentCourse() {
         </Panel>
       )}
 
-      {tab === 'recordings' && (
-        <Panel bodyClass="panel-body tight">
-          <div className="list">
-            {recs.length === 0 && <p className="small muted" style={{ padding: '8px 20px' }}>No recordings yet for this course.</p>}
+      {tab === 'recordings' &&
+        (recs.length === 0 ? (
+          <Panel>
+            <p className="small muted" style={{ margin: 0 }}>
+              No recordings yet for this course. They appear here after each hybrid class ends.
+            </p>
+          </Panel>
+        ) : (
+          <div className="grid g-3">
             {recs.map((r) => (
-              <Link key={r.id} to={`/student/recordings?play=${r.id}`} className="list-item clickable" style={{ textDecoration: 'none', color: 'inherit' }}>
-                <span className="icon-tile" style={{ background: 'var(--red-50)', color: 'var(--red)' }}>
-                  <PlayCircle size={18} />
-                </span>
-                <div className="grow">
-                  <div className="title">{r.title}</div>
-                  <div className="sub">
-                    {fmtDate(r.date)}, {r.duration}
-                  </div>
+              <button key={r.id} className="rec-tile" onClick={() => play(r.id)}>
+                <div className="rec-thumb" style={{ background: c.color }}>
+                  <span className="rec-code">{c.code}</span>
+                  <PlayCircle size={40} />
+                  <span className="rec-dur">{r.duration}</span>
                 </div>
-                {r.captions && <Badge tone="blue">Captions EN, BM</Badge>}
-              </Link>
+                <div className="rec-body">
+                  <strong>{r.title}</strong>
+                  <span className="xs muted">
+                    {fmtDate(r.date)}, {r.views} views
+                  </span>
+                  {r.captions ? <Badge tone="blue">Captions EN, BM</Badge> : <Badge>Captions processing</Badge>}
+                </div>
+              </button>
             ))}
           </div>
-        </Panel>
-      )}
+        ))}
 
       {tab === 'discussion' && (
         <div className="grid g-main-side">
@@ -246,6 +259,8 @@ export default function StudentCourse() {
           </dl>
         </Panel>
       )}
+
+      <RecordingPlayer id={tab === 'recordings' ? playId : null} onClose={() => play(null)} />
 
       <Modal
         open={!!viewing}

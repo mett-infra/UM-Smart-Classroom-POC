@@ -1,3 +1,4 @@
+import { recordingLink } from './RecordingPlayer'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PlayCircle, RotateCcw, Send, Sparkles } from 'lucide-react'
@@ -118,7 +119,7 @@ export default function StudyAssistant() {
                     <div className="sources">
                       <span className="xs muted">Sources in the recording:</span>
                       {m.sources.map((s) => (
-                        <Link key={s} to="/student/recordings?play=r1" className="source-chip">
+                        <Link key={s} to={recordingLink('r1')} className="source-chip">
                           <PlayCircle size={12} /> {s}
                         </Link>
                       ))}

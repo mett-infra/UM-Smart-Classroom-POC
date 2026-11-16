@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Bar as RBar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { MessageSquare, Send } from 'lucide-react'
-import { PageHead, Panel, Badge, Avatar, Modal, Seg, riskTone } from '../../components/ui'
+import { Panel, Badge, Avatar, Modal, riskTone } from '../../components/ui'
 import { axisProps, chartColors, gridProps, HBars, Legend, tooltipProps } from '../../components/charts'
-import { courseById, lecturerCourseIds, personas, roster, TEACHING_WEEK, weeklyTrend } from '../../data/mock'
-import type { StudentRow } from '../../data/types'
+import { personas, roster, TEACHING_WEEK, weeklyTrend } from '../../data/mock'
+import type { Course, StudentRow } from '../../data/types'
 import { useDemo } from '../../store/DemoStore'
 import '../../styles/lecturer.css'
 
@@ -19,12 +19,14 @@ function reasons(s: StudentRow) {
   return t[0].toUpperCase() + t.slice(1)
 }
 
-export default function Insights() {
+/** Students flagged for support in a course (shared with the course list and home page). */
+export const needSupport = () => roster.filter((s) => s.risk !== 'Low')
+
+/* Class insights for one course, shown as the Insights tab on the course page. */
+export function CourseInsights({ course }: { course: Course }) {
   const { toast, log } = useDemo()
-  const [cid, setCid] = useState(lecturerCourseIds[0])
   const [msgTo, setMsgTo] = useState<StudentRow | null>(null)
   const [msg, setMsg] = useState('')
-  const course = courseById(cid)!
   const off = course.attendance - 85
   const eOff = course.engagement - 81
   const trend = weeklyTrend.map((w) => ({ week: w.week, Attendance: Math.min(100, w.attendance + off), Engagement: Math.min(100, w.engagement + eOff) }))
@@ -42,7 +44,7 @@ export default function Insights() {
     .filter((m) => m.week <= TEACHING_WEEK)
     .map((m) => ({ label: `Week ${m.week}: ${m.title}`, value: Math.max(28, 97 - (m.week - 1) * 5 - (m.week === TEACHING_WEEK ? 24 : 0) - ((course.code.charCodeAt(4) + m.week) % 4)) }))
 
-  const atRisk = roster.filter((s) => s.risk !== 'Low').sort((a, b) => (a.risk === b.risk ? a.attendance - b.attendance : a.risk === 'High' ? -1 : 1))
+  const atRisk = needSupport().sort((a, b) => (a.risk === b.risk ? a.attendance - b.attendance : a.risk === 'High' ? -1 : 1))
 
   const openMsg = (s: StudentRow) => {
     const first = s.name.split(' ')[0]
@@ -61,12 +63,6 @@ export default function Insights() {
 
   return (
     <>
-      <PageHead
-        title="Class insights"
-        sub="See how your class is engaging and who may need support, week by week."
-        actions={<Seg<string> value={cid} onChange={setCid} options={lecturerCourseIds.map((id) => ({ id, label: courseById(id)!.code }))} />}
-      />
-
       <div className="metrics">
         <div className="metric">
           <div className="metric-label">Attendance this week</div>
@@ -79,10 +75,13 @@ export default function Insights() {
           </div>
         </div>
         <div className="metric">
-          <div className="metric-label">Engagement score</div>
-          <div className="metric-value">{trend[trend.length - 1].Engagement}</div>
+          <div className="metric-label">Quiz average</div>
+          <div className="metric-value">
+            {Math.round(roster.reduce((n, s) => n + s.quizAvg, 0) / roster.length)}
+            <small>%</small>
+          </div>
           <div className="metric-foot">
-            <span className="delta-up">+{trend[trend.length - 1].Engagement - trend[0].Engagement}</span> since week 1
+            Engagement <span className="delta-up">+{trend[trend.length - 1].Engagement - trend[0].Engagement}</span> since week 1
           </div>
         </div>
         <div className="metric">

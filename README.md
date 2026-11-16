@@ -6,8 +6,8 @@ It shows three connected portals in one site:
 
 | Portal | Persona (fictional) | What you can show |
 | --- | --- | --- |
-| Student | Aina Sofea binti Rahman, BCS Year 2 | Home dashboard, join a live hybrid class, course content by week, assignment submission, timetable, recordings with captions, grades, AI study assistant, announcements |
-| Lecturer | Dr. Farid Hakimi bin Zulkifli | Teaching home, host the live class (slides, whiteboard, polls, Q&A, breakout rooms, recording, screen share), course content, attendance with check-in code, gradebook, class insights, AI teaching assistant |
+| Student | Aina Sofea binti Rahman, BCS Year 2 | Home dashboard with today's classes and the week timetable, join a live hybrid class, live lab, course content by week, recordings with captions inside each course, assignment submission, grades, AI study assistant, announcements |
+| Lecturer | Dr. Farid Hakimi bin Zulkifli | Teaching home, my courses (content, class insights, assessments, students, recordings), live class, live assignments, attendance by face recognition or manual marking, announcements, AI teaching assistant |
 | Management | Prof. Dr. Lim Mei Ling | University overview, live operations, academic performance by faculty, students and staff, smart rooms and automation, maintenance tickets, reports |
 
 Switch between portals at any time with the Student / Lecturer / Management switch in the top bar.
@@ -65,6 +65,8 @@ Built from the meeting with the Deputy Dean and the functional specification (v1
 
 ### Lecturer changes (before Day 4)
 - **Gradebook** and **Teaching timetable** are removed from the lecturer portal (the university uses another system for these).
+- **Class insights** now sit inside each course (My courses → course → Insights), not in the nav.
+- Students see the **week timetable on Home**, and **recordings inside each course** (My courses → course → Recordings). Old links redirect.
 - **Attendance** has two options per student: **Present** or **Absent** (no "Late").
   - **Face recognition:** **Start face scan** runs a 15-second scan of the room camera; recognised students are marked present automatically. **Scan with this device** uses this device's camera and the Face sign-up database (Pranav Kuri, the demo participant, appears in today's class list).
   - **Marked by the lecturer:** anyone the camera misses can be marked present, one by one or by selecting several. A banner compares the people counter with the number marked present, for example "85 in the room, 68 marked present: 17 not recognised".

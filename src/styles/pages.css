@@ -2015,3 +2015,14 @@ body:has(.lc) .toasts {
     margin-bottom: 8px;
   }
 }
+
+/* Week timetable shown on the student home page */
+.tt-embed-head {
+  margin-top: 28px;
+  scroll-margin-top: 80px;
+}
+.tt-embed-head h2 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}

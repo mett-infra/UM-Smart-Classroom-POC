@@ -14,7 +14,7 @@ const toMin = (t: string) => {
   return h * 60 + m
 }
 
-export default function Timetable({ role }: { role: Role }) {
+export default function Timetable({ role, embedded = false }: { role: Role; embedded?: boolean }) {
   const { toast } = useDemo()
   const ids = role === 'lecturer' ? lecturerCourseIds : studentCourseIds
   const mine = courses.filter((c) => ids.includes(c.id))
@@ -42,22 +42,31 @@ export default function Timetable({ role }: { role: Role }) {
     toast('Timetable file downloaded. Open it to add classes to your calendar.')
   }
 
+  const sub = 'Teaching week 7, 19 to 23 October 2026. Tap a class for details.'
+  const actions = (
+    <>
+      <Seg value={view} onChange={setView} options={[{ id: 'week', label: 'Week' }, { id: 'list', label: 'List' }]} />
+      <button className="btn secondary" onClick={exportIcs}>
+        <CalendarPlus size={16} /> Add to my calendar
+      </button>
+    </>
+  )
+
   const isLive = (c: Course, s: ClassSlot) => s.day === DEMO_DAY && c.id === 'wia2004' && s.start === '10:00'
 
   return (
     <>
-      <PageHead
-        title={role === 'lecturer' ? 'Teaching timetable' : 'Timetable'}
-        sub="Teaching week 7, 19 to 23 October 2026."
-        actions={
-          <>
-            <Seg value={view} onChange={setView} options={[{ id: 'week', label: 'Week' }, { id: 'list', label: 'List' }]} />
-            <button className="btn secondary" onClick={exportIcs}>
-              <CalendarPlus size={16} /> Add to my calendar
-            </button>
-          </>
-        }
-      />
+      {embedded ? (
+        <div className="page-head tt-embed-head" id="week-timetable">
+          <div>
+            <h2>This week’s timetable</h2>
+            <p>{sub}</p>
+          </div>
+          <div className="page-actions">{actions}</div>
+        </div>
+      ) : (
+        <PageHead title={role === 'lecturer' ? 'Teaching timetable' : 'Timetable'} sub={sub} actions={actions} />
+      )}
       {view === 'week' ? (
         <Panel bodyClass="table-wrap">
           <div className="week">

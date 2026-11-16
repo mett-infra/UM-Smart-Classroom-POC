@@ -6,13 +6,11 @@ import NotFound from './pages/NotFound'
 
 import LiveClassroom from './pages/shared/LiveClassroom'
 import Announcements from './pages/shared/Announcements'
-import Timetable from './pages/shared/Timetable'
 
 import StudentHome from './pages/student/StudentHome'
 import StudentCourses from './pages/student/StudentCourses'
 import StudentCourse from './pages/student/StudentCourse'
 import StudentAssignments from './pages/student/StudentAssignments'
-import StudentRecordings from './pages/student/StudentRecordings'
 import StudentGrades from './pages/student/StudentGrades'
 import StudyAssistant from './pages/student/StudyAssistant'
 import StudentLab from './pages/student/StudentLab'
@@ -21,7 +19,6 @@ import LecturerHome from './pages/lecturer/LecturerHome'
 import LecturerCourses from './pages/lecturer/LecturerCourses'
 import LecturerCourse from './pages/lecturer/LecturerCourse'
 import Attendance from './pages/lecturer/Attendance'
-import Insights from './pages/lecturer/Insights'
 import TeachingAssistant from './pages/lecturer/TeachingAssistant'
 import LiveAssignments from './pages/lecturer/LiveAssignments'
 
@@ -53,8 +50,9 @@ export default function App() {
           <Route path="courses" element={<StudentCourses />} />
           <Route path="courses/:courseId" element={<StudentCourse />} />
           <Route path="assignments" element={<StudentAssignments />} />
-          <Route path="timetable" element={<Timetable role="student" />} />
-          <Route path="recordings" element={<StudentRecordings />} />
+          {/* Timetable now lives on Home, recordings inside each course */}
+          <Route path="timetable" element={<Navigate to="/student" replace />} />
+          <Route path="recordings" element={<Navigate to="/student/courses" replace />} />
           <Route path="grades" element={<StudentGrades />} />
           <Route path="assistant" element={<StudyAssistant />} />
           <Route path="lab" element={<StudentLab />} />
@@ -70,7 +68,8 @@ export default function App() {
           <Route path="attendance" element={<Attendance />} />
           <Route path="live-assignments" element={<LiveAssignments />} />
           <Route path="live-assignments/:id" element={<LiveAssignments />} />
-          <Route path="insights" element={<Insights />} />
+          {/* Class insights now live inside each course */}
+          <Route path="insights" element={<Navigate to="/lecturer/courses" replace />} />
           <Route path="assistant" element={<TeachingAssistant />} />
           <Route path="announcements" element={<Announcements role="lecturer" />} />
           <Route path="*" element={<NotFound />} />

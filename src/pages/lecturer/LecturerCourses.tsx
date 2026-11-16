@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom'
+import { needSupport } from './CourseInsights'
 import { BookOpen, CalendarClock, Search, Users } from 'lucide-react'
 import { PageHead, Badge, Bar, Empty } from '../../components/ui'
 import { courses, lecturerCourseIds, TEACHING_WEEK } from '../../data/mock'
@@ -65,6 +66,7 @@ export default function LecturerCourses() {
             const extra = state.extraMaterials[c.id]?.length ?? 0
             const items = c.modules.reduce((n, m) => n + m.items.length, 0) + extra
             const open = state.assignments.filter((a) => a.courseId === c.id && a.status !== 'Graded').length
+            const support = needSupport().length
             return (
               <Link key={c.id} to={`/lecturer/courses/${c.id}`} className="course-tile">
                 <div className="course-cover" style={{ background: c.color }}>
@@ -109,7 +111,10 @@ export default function LecturerCourses() {
                         <CalendarClock size={14} /> {next.label}, {next.slot.room}
                       </span>
                     )}
-                    {open > 0 && <Badge tone="amber">{open} open assessments</Badge>}
+                    <span className="row" style={{ gap: 6 }}>
+                      {open > 0 && <Badge tone="amber">{open} open assessments</Badge>}
+                      <Badge tone="red">{support} need support</Badge>
+                    </span>
                   </div>
                 </div>
               </Link>

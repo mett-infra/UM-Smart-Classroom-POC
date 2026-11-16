@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  BarChart3,
   Bell,
   BookOpen,
   Building2,
-  CalendarDays,
   ClipboardCheck,
   FileText,
   GraduationCap,
@@ -17,7 +15,6 @@ import {
   Search,
   Sparkles,
   Wrench,
-  PlayCircle,
   Briefcase,
   UserRound,
   ShieldAlert,
@@ -75,8 +72,6 @@ function useNav(role: Role): { heading: string; items: NavItem[] }[] {
           ...(studentLab ? [{ to: '/student/lab', label: 'Live lab', icon: <FlaskConical size={s} />, live: studentLab.status === 'running' }] : []),
           { to: '/student/courses', label: 'My courses', icon: <BookOpen size={s} /> },
           { to: '/student/assignments', label: 'Assignments', icon: <ClipboardCheck size={s} />, count: pending },
-          { to: '/student/timetable', label: 'Timetable', icon: <CalendarDays size={s} /> },
-          { to: '/student/recordings', label: 'Lecture recordings', icon: <PlayCircle size={s} /> },
         ],
       },
       {
@@ -94,18 +89,17 @@ function useNav(role: Role): { heading: string; items: NavItem[] }[] {
         heading: 'Teaching',
         items: [
           { to: '/lecturer', label: 'Home', icon: <Home size={s} />, end: true },
-          { to: `/lecturer/live/${liveSessionId}`, label: 'Live class', icon: <Radio size={s} />, live: true },
           { to: '/lecturer/courses', label: 'My courses', icon: <BookOpen size={s} /> },
-          { to: '/lecturer/attendance', label: 'Attendance', icon: <UserRound size={s} /> },
+          { to: `/lecturer/live/${liveSessionId}`, label: 'Live class', icon: <Radio size={s} />, live: true },
           { to: '/lecturer/live-assignments', label: 'Live assignments', icon: <FlaskConical size={s} />, live: state.liveAssignments.some((a) => a.status === 'running') },
+          { to: '/lecturer/attendance', label: 'Attendance', icon: <UserRound size={s} /> },
         ],
       },
       {
-        heading: 'Assessment and insight',
+        heading: 'Communication and support',
         items: [
-          { to: '/lecturer/insights', label: 'Class insights', icon: <BarChart3 size={s} /> },
-          { to: '/lecturer/assistant', label: 'AI teaching assistant', icon: <Sparkles size={s} /> },
           { to: '/lecturer/announcements', label: 'Announcements', icon: <Megaphone size={s} /> },
+          { to: '/lecturer/assistant', label: 'AI teaching assistant', icon: <Sparkles size={s} /> },
         ],
       },
     ]

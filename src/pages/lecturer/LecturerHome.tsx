@@ -171,7 +171,7 @@ export default function LecturerHome() {
             title="Students needing support"
             sub="WIA2004, based on attendance and marks"
             action={
-              <Link className="link-btn" to="/lecturer/insights">
+              <Link className="link-btn" to="/lecturer/courses/wia2004?tab=insights">
                 View insights
               </Link>
             }

@@ -1005,7 +1005,7 @@ export default function LiveClassroom({ role }: { role: Role }) {
             </>
           ) : (
             <>
-              <button className="btn secondary" onClick={() => nav('/student/recordings')}>
+              <button className="btn secondary" onClick={() => nav(`/student/courses/${course.id}?tab=recordings`)}>
                 Go to recordings
               </button>
               <button className="btn" onClick={() => nav('/student')}>
