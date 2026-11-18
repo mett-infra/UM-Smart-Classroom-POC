@@ -18,6 +18,25 @@ export interface ActivityItem {
   kind: 'live' | 'submit' | 'ticket' | 'announce' | 'grade' | 'room' | 'material' | 'network'
 }
 
+/** A notification raised during the demo (for example a lecturer asking operations for help). */
+export interface Notice {
+  id: string
+  role: 'student' | 'lecturer' | 'management'
+  title: string
+  body: string
+  time: string
+  link?: string
+}
+
+/** What has happened to one of today's classes in the class journey (lecturer and operations). */
+export interface ClassRun {
+  prepared?: string // time operations prepared the room
+  started?: string
+  finished?: string
+  handover?: { at: string; kind: 'kept' | 'shutdown'; detail: string }
+  activity: { time: string; text: string }[]
+}
+
 export interface DeviceState {
   on: boolean
   level: number // lights 0-100
@@ -73,6 +92,10 @@ interface DemoState {
   doorTimers: Record<string, DoorTimer>
   // Live assignments (labs) started from the lecturer's live class
   liveAssignments: LiveAssignment[]
+  // Notifications raised during the demo, shown in each role's bell
+  notices: Notice[]
+  // Class journey for today's classes (session id -> what happened)
+  classRuns: Record<string, ClassRun>
 }
 
 export interface DoorTimer {
@@ -133,7 +156,7 @@ const initialState = (): DemoState => ({
   netFeed: true,
   dismissedIncidents: [],
   spaces: seedSpaces,
-  devices: seedDevices,
+  devices: withDemoFault(seedDevices),
   audit: seedAudit,
   deviceState: {},
   doorSchedules: seedDoorSchedules,
@@ -145,13 +168,22 @@ const initialState = (): DemoState => ({
   // Example from the review: classroom DK1 unlocks at 08:00 and locks at 18:00 on weekdays.
   doorTimers: { 'DR-FS-DK1': { unlock: '08:00', lock: '18:00', days: [1, 2, 3, 4, 5] } },
   liveAssignments: [],
+  notices: [],
+  classRuns: {},
 })
+
+// Demo story: the air-con in DK2 (the live WIA2004 lecture) has stopped responding, so the lecturer's command fails.
+const DEMO_FAULT = (d: Device) => d.spaceId === 'sp-dk2' && d.type === 'Air-conditioning'
+const withDemoFault = (devices: Device[]) => devices.map((d) => (DEMO_FAULT(d) ? { ...d, status: 'Offline' as const, lastSeen: '6 min ago' } : d))
 
 function load(): DemoState {
   try {
     const raw = localStorage.getItem(KEY)
     if (!raw) return initialState()
-    return { ...initialState(), ...JSON.parse(raw) }
+    const saved = JSON.parse(raw)
+    // Demo data saved before the help requests existed: add the DK2 air-con fault so the story works without a reset.
+    if (!saved.notices && Array.isArray(saved.devices)) saved.devices = withDemoFault(saved.devices)
+    return { ...initialState(), ...saved }
   } catch {
     return initialState()
   }

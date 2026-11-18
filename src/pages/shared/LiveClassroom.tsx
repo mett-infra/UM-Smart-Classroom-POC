@@ -31,6 +31,7 @@ import { Avatar, Badge, Modal } from '../../components/ui'
 import { BrandMark } from '../../components/Shell'
 import { useDemo } from '../../store/DemoStore'
 import { VoiceCommand } from '../../components/VoiceCommand'
+import { deviceLabel, useRoomHelp } from '../../lib/roomHelp'
 import { lecSessions } from '../lecturer/attendanceData'
 import { useLecAttendance, useNow } from '../lecturer/useLecAttendance'
 import { LiveAssignmentSetup } from '../lecturer/LiveAssignmentSetup'
@@ -333,6 +334,7 @@ export default function LiveClassroom({ role }: { role: Role }) {
   const { sessionId = '' } = useParams()
   const nav = useNavigate()
   const { state, toast, log } = useDemo()
+  const help = useRoomHelp()
   const isHost = role === 'lecturer'
   const me = personas[role]
   const session = sessions.find((s) => s.id === sessionId) ?? sessions.find((s) => s.status === 'live')!
@@ -854,7 +856,13 @@ export default function LiveClassroom({ role }: { role: Role }) {
         </button>
       </footer>
 
-      {voiceOpen && <VoiceCommand roomId={roomId} onClose={() => setVoiceOpen(false)} />}
+      {voiceOpen && (
+        <VoiceCommand
+          roomId={roomId}
+          onClose={() => setVoiceOpen(false)}
+          onDeviceFailure={role === 'lecturer' ? (room, devs) => help.raise({ space: room, devices: devs, category: deviceLabel(devs[0].type), how: 'voice' }).id : undefined}
+        />
+      )}
 
       {assignOpen && attSess && (
         <LiveAssignmentSetup

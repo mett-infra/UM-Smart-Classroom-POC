@@ -25,6 +25,7 @@ import {
   ScrollText,
   UserCheck,
   FlaskConical,
+  CalendarCheck,
   ScanFace,
 } from 'lucide-react'
 import { liveSessionId, notificationsByRole, personas } from '../data/mock'
@@ -59,6 +60,9 @@ function useNav(role: Role): { heading: string; items: NavItem[] }[] {
   const { state } = useDemo()
   const pending = state.assignments.filter((a) => ['wia2004', 'wia2005', 'wie2003', 'wix2002', 'gig1012'].includes(a.courseId) && (a.status === 'Not started' || a.status === 'Draft')).length
   const openTickets = state.tickets.filter((t) => t.status !== 'Resolved').length
+  const lecturerOpen = state.tickets.filter((t) => t.source === 'lecturer' && t.status !== 'Resolved').length
+  // Lecturer: requests still open, or fixed and waiting for them to confirm
+  const myOpen = state.tickets.filter((t) => t.source === 'lecturer' && (t.status !== 'Resolved' || !t.confirmed)).length
   const openIncidents = state.incidents.filter((i) => !['Resolved', 'False positive'].includes(i.status)).length
   const s = 18
   const studentLab = labFor(state.liveAssignments)
@@ -98,6 +102,7 @@ function useNav(role: Role): { heading: string; items: NavItem[] }[] {
       {
         heading: 'Communication and support',
         items: [
+          { to: '/lecturer/classes', label: 'Rooms & class access', icon: <Building2 size={s} />, count: myOpen },
           { to: '/lecturer/announcements', label: 'Announcements', icon: <Megaphone size={s} /> },
           { to: '/lecturer/assistant', label: 'AI teaching assistant', icon: <Sparkles size={s} /> },
         ],
@@ -109,6 +114,7 @@ function useNav(role: Role): { heading: string; items: NavItem[] }[] {
       items: [
         { to: '/management', label: 'Overview', icon: <LayoutDashboard size={s} />, end: true },
         { to: '/management/live', label: 'Live operations', icon: <Radio size={s} />, live: true },
+        { to: '/management/classes', label: 'Today’s classes', icon: <CalendarCheck size={s} />, count: lecturerOpen },
         { to: '/management/attendance', label: 'Attendance', icon: <UserCheck size={s} /> },
         { to: '/management/faces', label: 'Face sign-up', icon: <ScanFace size={s} /> },
       ],
@@ -158,40 +164,80 @@ export function RoleSwitch({ role }: { role: Role }) {
 }
 
 function Notifications({ role }: { role: Role }) {
-  const { state, update } = useDemo()
+  const { state, update, toast } = useDemo()
+  const navTo = useNavigate()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-  const list = notificationsByRole[role]
+  // Notices raised during the demo (newest first), then the sample notifications.
+  const live = state.notices.filter((n) => n.role === role)
+  const list = [...live.map((n) => ({ ...n, unread: true })), ...notificationsByRole[role].map((n) => ({ ...n, link: undefined as string | undefined }))]
   const unread = list.filter((n) => n.unread && !state.readNotifications.includes(n.id)).length
+  const unreadLive = live.filter((n) => !state.readNotifications.includes(n.id)).length
   useEffect(() => {
     const close = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false)
     document.addEventListener('mousedown', close)
     return () => document.removeEventListener('mousedown', close)
   }, [])
+  // Pop up notices that arrive while this role is open (for example from the lecturer's tab).
+  const seen = useRef<Set<string> | null>(null)
+  useEffect(() => {
+    if (!seen.current) {
+      seen.current = new Set(live.map((n) => n.id))
+      return
+    }
+    const fresh = live.filter((n) => !seen.current!.has(n.id))
+    fresh.forEach((n) => seen.current!.add(n.id))
+    // Only announce what the other side did: this tab's own actions already show their own message.
+    if (fresh.length) {
+      const n = fresh[0]
+      toast(`${n.title}. ${n.body}`, 'info')
+    }
+  }, [live, toast])
+  const markRead = (ids: string[]) => update((s) => ({ ...s, readNotifications: [...new Set([...s.readNotifications, ...ids])] }))
   return (
     <div style={{ position: 'relative' }} ref={ref}>
       <button className="icon-btn" aria-label={`Notifications, ${unread} unread`} onClick={() => setOpen((o) => !o)}>
         <Bell size={18} />
-        {unread > 0 && <span className="badge-dot" />}
+        {unread > 0 && <span className={`badge-dot ${unreadLive ? 'pulse' : ''}`} />}
       </button>
       {open && (
         <div className="popover">
           <div className="popover-head">
             Notifications
-            <button className="link-btn" onClick={() => update((s) => ({ ...s, readNotifications: [...new Set([...s.readNotifications, ...list.map((n) => n.id)])] }))}>
+            <button className="link-btn" onClick={() => markRead(list.map((n) => n.id))}>
               Mark all as read
             </button>
           </div>
           <div className="popover-list">
-            {list.map((n) => (
-              <div key={n.id} className={`notif ${n.unread && !state.readNotifications.includes(n.id) ? 'unread' : ''}`}>
-                <div className="grow">
-                  <strong>{n.title}</strong>
-                  <p>{n.body}</p>
+            {list.map((n) => {
+              const isUnread = n.unread && !state.readNotifications.includes(n.id)
+              const body = (
+                <>
+                  <div className="grow">
+                    <strong>{n.title}</strong>
+                    <p>{n.body}</p>
+                  </div>
+                  <span className="xs muted">{n.time}</span>
+                </>
+              )
+              return n.link ? (
+                <button
+                  key={n.id}
+                  className={`notif clickable ${isUnread ? 'unread' : ''}`}
+                  onClick={() => {
+                    markRead([n.id])
+                    setOpen(false)
+                    navTo(n.link!)
+                  }}
+                >
+                  {body}
+                </button>
+              ) : (
+                <div key={n.id} className={`notif ${isUnread ? 'unread' : ''}`}>
+                  {body}
                 </div>
-                <span className="xs muted">{n.time}</span>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       )}

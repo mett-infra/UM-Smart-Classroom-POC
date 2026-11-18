@@ -5,7 +5,9 @@ import { PageHead, Panel, Badge, LiveBadge, Avatar, Metric, Bar, riskTone, daysL
 import { courseById, courses, lecturerCourseIds, liveSessionId, personas, roster, sessions, TEACHING_WEEK } from '../../data/mock'
 import { demoMinutes, useDemo, type ActivityItem } from '../../store/DemoStore'
 import { classList, effectiveMarks, inRoom, lecSessions } from './attendanceData'
+import { checksOf, stepOf, todayClasses } from '../../lib/classJourney'
 import '../../styles/lecturer.css'
+import '../../styles/classjourney.css'
 
 const activityIcon: Record<ActivityItem['kind'], ReactNode> = {
   live: <Radio size={16} />,
@@ -21,6 +23,25 @@ const activityIcon: Record<ActivityItem['kind'], ReactNode> = {
 export default function LecturerHome() {
   const { state } = useDemo()
   const nav = useNavigate()
+  // Room readiness for each class today, from the class journey (Rooms & class access)
+  const journey = todayClasses(state.spaces, 'lecturer')
+  const readiness = (id: string) => {
+    const c = journey.find((x) => x.session.id === id)
+    if (!c || !c.space) return null
+    const run = state.classRuns[id]
+    const step = stepOf(c, run)
+    if (step === 'completed') return null
+    const checks = checksOf(c, state.devices, state.tickets, state.doorOverrides, run)
+    const asked = checks.find((k) => k.ticket)
+    const pending = checks.filter((k) => !k.ok)
+    const tone = asked ? 'var(--plum)' : pending.length ? 'var(--amber)' : 'var(--green)'
+    return (
+      <Link to={`/lecturer/classes/${id}`} className="tl-ready" style={{ color: tone }}>
+        {pending.length ? <AlertTriangle size={13} /> : <CheckCircle2 size={13} />}
+        {asked ? `${pending[0]?.detail ?? 'Issue'}. Operations told (${asked.ticket!.id})` : pending.length ? `Room: ${pending.length} check${pending.length > 1 ? 's' : ''} need attention` : 'Room ready'}
+      </Link>
+    )
+  }
   const p = personas.lecturer
   const myCourses = courses.filter((c) => lecturerCourseIds.includes(c.id))
   const taught = myCourses.reduce((n, c) => n + c.enrolled, 0)
@@ -109,6 +130,7 @@ export default function LecturerHome() {
                           <div className="xs muted" style={{ marginTop: 2 }}>
                             {s.room === 'Online' ? 'Online class' : `${s.room}, ${s.mode.toLowerCase()}`}
                           </div>
+                          {readiness(s.id)}
                         </div>
                         {s.status === 'live' ? (
                           <Link className="btn sm gold" to={`/lecturer/live/${s.id}`}>

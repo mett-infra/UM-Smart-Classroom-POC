@@ -35,6 +35,7 @@ import Doors from './pages/management/Doors'
 import Automation from './pages/management/Automation'
 import RoomAttendance from './pages/management/RoomAttendance'
 import FaceSignup from './pages/management/FaceSignup'
+import ClassJourney from './pages/shared/ClassJourney'
 
 export default function App() {
   return (
@@ -70,6 +71,8 @@ export default function App() {
           <Route path="live-assignments/:id" element={<LiveAssignments />} />
           {/* Class insights now live inside each course */}
           <Route path="insights" element={<Navigate to="/lecturer/courses" replace />} />
+          <Route path="classes" element={<ClassJourney role="lecturer" />} />
+          <Route path="classes/:classId" element={<ClassJourney role="lecturer" />} />
           <Route path="assistant" element={<TeachingAssistant />} />
           <Route path="announcements" element={<Announcements role="lecturer" />} />
           <Route path="*" element={<NotFound />} />
@@ -79,6 +82,8 @@ export default function App() {
           <Route index element={<MgmtOverview />} />
           <Route path="live" element={<LiveOps />} />
           <Route path="live/:sessionId/observe" element={<Observe />} />
+          <Route path="classes" element={<ClassJourney role="management" />} />
+          <Route path="classes/:classId" element={<ClassJourney role="management" />} />
           <Route path="rooms" element={<Rooms />} />
           <Route path="maintenance" element={<Maintenance />} />
           <Route path="announcements" element={<Announcements role="management" />} />

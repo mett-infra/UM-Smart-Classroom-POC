@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Mic, MicOff, Send, XCircle } from 'lucide-react'
 import type { Device, DeviceType, Space } from '../data/smartcampus'
 import { nowLabel, useDemo, type DeviceState } from '../store/DemoStore'
-import { sceneStates, stateOf, type Scene } from '../pages/management/roomControl'
+import { isSwitch, sceneStates, stateOf, type Scene } from '../pages/management/roomControl'
 import { Badge, Modal, Seg } from './ui'
 import '../styles/smartcampus.css'
 
@@ -40,7 +40,7 @@ const deviceWords: [DeviceType, RegExp, string][] = [
   ['PTZ camera', /\b(camera|kamera)\b/, 'camera'],
 ]
 
-type Plan = { ok: false; reason: string } | { ok: true; summary: string; changes: Record<string, DeviceState>; failed: string[]; confirm?: boolean; count: number }
+type Plan = { ok: false; reason: string; down?: Device[] } | { ok: true; summary: string; changes: Record<string, DeviceState>; failed: string[]; down: Device[]; confirm?: boolean; count: number }
 
 const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, '')
 
@@ -73,7 +73,8 @@ function interpret(raw: string, room: Space, devices: Device[], all: Record<stri
     const { next, live, skipped } = sceneStates(devices, all, scene)
     if (live === 0) return { ok: false, reason: `${room.name} has no devices online to switch ${scene}.` }
     const label = scene === 'off' ? 'Everything switched off' : 'Everything switched on'
-    return { ok: true, summary: `${label} in ${room.name}${skipped ? `, ${skipped} offline device${skipped > 1 ? 's' : ''} skipped` : ''}`, changes: next, failed: [], confirm: scene === 'off', count: live }
+    const down = scene === 'on' ? devices.filter((d) => d.status === 'Offline' && isSwitch(d.type)) : []
+    return { ok: true, summary: `${label} in ${room.name}${skipped ? `, ${skipped} offline device${skipped > 1 ? 's' : ''} skipped` : ''}`, changes: next, failed: down.map((d) => d.name), down, confirm: scene === 'off', count: live }
   }
 
   const match = deviceWords.find(([, re]) => re.test(t))
@@ -120,8 +121,9 @@ function interpret(raw: string, room: Space, devices: Device[], all: Record<stri
   } else {
     return { ok: false, reason: `I heard "${word}" but not what to do. Say on, off, lock or unlock (or dim, for lights).` }
   }
-  if (live.length === 0) return { ok: false, reason: `The ${word} in ${room.name} is offline, so the command could not run. Check Maintenance.` }
-  return { ok: true, summary, changes, failed, count: live.length }
+  const down = targets.filter((d) => d.status === 'Offline')
+  if (live.length === 0) return { ok: false, reason: `The ${word} in ${room.name} is offline, so the command could not run.`, down }
+  return { ok: true, summary, changes, failed, down, count: live.length }
 }
 
 interface Entry {
@@ -135,7 +137,8 @@ interface Entry {
 
 const EXAMPLES = ['Dim the lights to 30% in DK2', 'Turn off the fan', 'Switch on the air-con', 'Lock the door', 'Switch everything on', 'Tutup lampu', 'Matikan kipas', 'Switch everything off']
 
-export function VoiceCommand({ roomId, onClose }: { roomId?: string; onClose: () => void }) {
+/** onDeviceFailure: called when devices don't respond (the lecturer's live class uses it to tell operations). Returns the request id. */
+export function VoiceCommand({ roomId, onClose, onDeviceFailure }: { roomId?: string; onClose: () => void; onDeviceFailure?: (room: Space, devices: Device[]) => string | null }) {
   const { state, update, audit, toast } = useDemo()
   const rooms = useMemo(() => state.spaces.filter((s) => s.kind === 'sub' && s.state !== 'Deactivated' && s.voice), [state.spaces])
   const [sel, setSel] = useState(roomId ?? '')
@@ -155,8 +158,9 @@ export function VoiceCommand({ roomId, onClose }: { roomId?: string; onClose: ()
   const execute = (said: string, room: Space, plan: Extract<Plan, { ok: true }>) => {
     update((s) => ({ ...s, deviceState: { ...s.deviceState, ...plan.changes } }))
     const partial = plan.failed.length > 0
+    const req = partial && onDeviceFailure ? onDeviceFailure(room, plan.down) : null
     audit({ area: 'Automation', action: 'Voice command', target: room.code, detail: `"${said}": ${plan.summary}${partial ? `; failed: ${plan.failed.join(', ')}` : ''}` })
-    push({ said, room: room.name, status: partial ? 'partial' : 'done', text: `${plan.summary}${partial ? `. Not reached: ${plan.failed.join(', ')} (offline)` : ''}.` })
+    push({ said, room: room.name, status: partial ? 'partial' : 'done', text: `${plan.summary}${partial ? `. Not reached: ${plan.failed.join(', ')} (offline)` : ''}.${req ? ` Operations have been told (${req}).` : ''}` })
     toast(`${plan.summary}.`, partial ? 'warn' : 'ok')
   }
 
@@ -175,7 +179,8 @@ export function VoiceCommand({ roomId, onClose }: { roomId?: string; onClose: ()
     const devices = state.devices.filter((d) => d.spaceId === room.id)
     const plan = interpret(said, room, devices, state.deviceState)
     if (!plan.ok) {
-      push({ said, room: room.name, status: 'rejected', text: plan.reason })
+      const req = plan.down?.length && onDeviceFailure ? onDeviceFailure(room, plan.down) : null
+      push({ said, room: room.name, status: 'rejected', text: `${plan.reason}${req ? ` Operations have been told (${req}).` : plan.down?.length ? ' Check Maintenance.' : ''}` })
       audit({ area: 'Automation', action: 'Voice command rejected', target: room.code, detail: `"${said}": ${plan.reason}` })
       return
     }

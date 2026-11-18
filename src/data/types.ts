@@ -169,6 +169,20 @@ export interface Ticket {
   status: 'Open' | 'Assigned' | 'Scheduled' | 'Resolved'
   reported: string
   assignee: string
+  // Requests from lecturers (the lecturer and management bridge). Seed tickets leave these empty.
+  source?: 'lecturer'
+  raisedBy?: string // lecturer name
+  how?: 'controls' | 'voice' | 'form' // room controls failed, a voice command failed, or Ask for help
+  spaceId?: string
+  deviceIds?: string[]
+  category?: string
+  note?: string // what the lecturer wrote
+  classRef?: string // the class running in the room when it was raised
+  sessionId?: string // today's class it belongs to
+  duringClass?: boolean
+  history?: { time: string; text: string; who: 'lecturer' | 'operations' | 'system' }[]
+  resolution?: string
+  confirmed?: 'fixed' | 'not-fixed'
 }
 
 export interface Notification {

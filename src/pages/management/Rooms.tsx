@@ -12,7 +12,7 @@ import '../../styles/smartcampus.css'
 
 const stateTone: Record<Space['state'], Tone> = { Operational: 'green', 'Setup incomplete': 'amber', 'Under maintenance': 'red', Deactivated: '' }
 
-const iconFor = (t: DeviceType, size = 20): ReactNode => {
+export const iconFor = (t: DeviceType, size = 20): ReactNode => {
   switch (t) {
     case 'Interactive display':
       return <Monitor size={size} />

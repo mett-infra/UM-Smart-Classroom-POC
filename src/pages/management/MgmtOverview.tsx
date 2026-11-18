@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Area, CartesianGrid, ComposedChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Bar as RBar } from 'recharts'
-import { Activity, AlertTriangle, Building2, CheckCircle2, ClipboardCheck, Download, FileSpreadsheet, Megaphone, Radio, Users, Wrench, BookOpen, ShieldAlert } from 'lucide-react'
+import { Activity, AlertTriangle, LifeBuoy, Building2, CheckCircle2, ClipboardCheck, Download, FileSpreadsheet, Megaphone, Radio, Users, Wrench, BookOpen, ShieldAlert } from 'lucide-react'
 import { PageHead, Panel, Badge, LiveBadge, Metric, Empty } from '../../components/ui'
 import { axisProps, chartColors, gridProps, HBars, Legend, tooltipProps } from '../../components/charts'
 import { faculties, hourlyLoad, weeklyTrend } from '../../data/mock'
@@ -31,7 +31,8 @@ export default function MgmtOverview() {
   const available = subRooms.filter((r) => r.state === 'Operational').length
   const roomPct = Math.round((available / Math.max(1, subRooms.length)) * 100)
   const openInc = state.incidents.filter((i) => !['Resolved', 'False positive'].includes(i.status))
-  const highTickets = state.tickets.filter((t) => t.priority === 'High' && t.status !== 'Resolved')
+  const highTickets = state.tickets.filter((t) => t.source !== 'lecturer').filter((t) => t.priority === 'High' && t.status !== 'Resolved')
+  const lecturerAsks = state.tickets.filter((t) => t.source === 'lecturer' && t.status !== 'Resolved').sort((a, b) => Number(!!b.duringClass) - Number(!!a.duringClass))
 
   const exportCsv = () => {
     downloadCsv('um-overview-week7-sample.csv', [
@@ -172,6 +173,29 @@ export default function MgmtOverview() {
               ))}
             </div>
           </Panel>
+
+          {lecturerAsks.length > 0 && (
+            <Panel title="Lecturers asking for help" sub="From Rooms & class access, with the room and class attached" bodyClass="panel-body tight" action={<Link to="/management/classes" className="link-btn">Today’s classes</Link>}>
+              <div className="list">
+                {lecturerAsks.map((t) => (
+                  <Link key={t.id} to={`/management/maintenance?open=${t.id}`} className="list-item clickable" style={{ textDecoration: 'none', color: 'inherit' }}>
+                    <div className="icon-tile sm" style={{ background: 'var(--plum-50)', color: 'var(--plum)' }}>
+                      <LifeBuoy size={16} />
+                    </div>
+                    <div className="grow">
+                      <div className="title">
+                        {t.room}: {t.device}
+                      </div>
+                      <div className="sub">
+                        {t.id}, {t.raisedBy?.split(' bin ')[0]}, {t.reported}
+                      </div>
+                    </div>
+                    {t.duringClass ? <Badge tone="red">Class in progress</Badge> : <Badge tone="amber">{t.status}</Badge>}
+                  </Link>
+                ))}
+              </div>
+            </Panel>
+          )}
 
           <Panel title="Needs attention" sub="High priority maintenance" bodyClass="panel-body tight" action={<Link to="/management/maintenance" className="link-btn">View all tickets</Link>}>
             {highTickets.length === 0 ? (

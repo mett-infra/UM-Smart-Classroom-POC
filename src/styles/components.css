@@ -1910,3 +1910,34 @@ table.table {
     margin-bottom: 8px;
   }
 }
+
+/* Notifications raised during the demo open the page they are about */
+.notif.clickable {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.notif.clickable.unread {
+  background: var(--primary-50);
+}
+.notif.clickable:hover {
+  background: var(--surface-2);
+}
+.icon-btn .badge-dot.pulse {
+  animation: dot-pulse 1.4s ease-in-out infinite;
+}
+@keyframes dot-pulse {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--red) 25%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-btn .badge-dot.pulse {
+    animation: none;
+  }
+}
