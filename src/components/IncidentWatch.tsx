@@ -45,7 +45,8 @@ export function useRaiseIncident() {
   }, [update, toast, log, audit])
 }
 
-export function IncidentWatch() {
+/** showCard: false keeps the monitoring feed running but hides the floating alert (Overview shows it inline). */
+export function IncidentWatch({ showCard = true }: { showCard?: boolean }) {
   const { state, update } = useDemo()
   const raise = useRaiseIncident()
 
@@ -65,7 +66,7 @@ export function IncidentWatch() {
   }, [raise])
 
   const latest = state.incidents.find((i) => i.status === 'New' && !state.dismissedIncidents.includes(i.id))
-  if (!latest) return null
+  if (!latest || !showCard) return null
 
   const dismiss = () => update((s) => ({ ...s, dismissedIncidents: [...s.dismissedIncidents, latest.id] }))
 

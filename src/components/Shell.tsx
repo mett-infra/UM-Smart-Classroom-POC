@@ -109,36 +109,47 @@ function useNav(role: Role): { heading: string; items: NavItem[] }[] {
       },
     ]
   return [
+    // Grouped by job: daily work at the top, one-time setup at the bottom.
     {
-      heading: 'University',
+      heading: '',
+      items: [{ to: '/management', label: 'Overview', icon: <LayoutDashboard size={s} />, end: true }],
+    },
+    {
+      heading: 'Teaching & attendance',
       items: [
-        { to: '/management', label: 'Overview', icon: <LayoutDashboard size={s} />, end: true },
-        { to: '/management/live', label: 'Live operations', icon: <Radio size={s} />, live: true },
         { to: '/management/classes', label: 'Today’s classes', icon: <CalendarCheck size={s} />, count: lecturerOpen },
+        { to: '/management/live', label: 'Live operations', icon: <Radio size={s} />, live: true },
         { to: '/management/attendance', label: 'Attendance', icon: <UserCheck size={s} /> },
-        { to: '/management/faces', label: 'Face sign-up', icon: <ScanFace size={s} /> },
       ],
     },
     {
-      heading: 'Campus',
+      heading: 'Rooms & door access',
       items: [
-        { to: '/management/campus', label: 'Campus setup', icon: <Network size={s} /> },
         { to: '/management/rooms', label: 'Smart rooms', icon: <Building2 size={s} /> },
         { to: '/management/doors', label: 'Door schedules', icon: <DoorClosed size={s} /> },
-        { to: '/management/automation', label: 'Automation', icon: <Timer size={s} /> },
-        { to: '/management/maintenance', label: 'Maintenance', icon: <Wrench size={s} />, count: openTickets },
       ],
     },
     {
-      heading: 'Security',
-      items: [{ to: '/management/network', label: 'Network incidents', icon: <ShieldAlert size={s} />, count: openIncidents }],
+      heading: 'Support',
+      items: [
+        { to: '/management/maintenance', label: 'Maintenance', icon: <Wrench size={s} />, count: openTickets },
+        { to: '/management/network', label: 'Network incidents', icon: <ShieldAlert size={s} />, count: openIncidents },
+      ],
     },
     {
-      heading: 'Communication',
+      heading: 'Communication & review',
       items: [
         { to: '/management/announcements', label: 'Announcements', icon: <Megaphone size={s} /> },
         { to: '/management/reports', label: 'Reports', icon: <FileText size={s} /> },
         { to: '/management/audit', label: 'Audit log', icon: <ScrollText size={s} /> },
+      ],
+    },
+    {
+      heading: 'Settings & setup',
+      items: [
+        { to: '/management/campus', label: 'Campus setup', icon: <Network size={s} /> },
+        { to: '/management/automation', label: 'Automation', icon: <Timer size={s} /> },
+        { to: '/management/faces', label: 'Face sign-up', icon: <ScanFace size={s} /> },
       ],
     },
   ]
@@ -280,8 +291,8 @@ export function Shell({ role }: { role: Role }) {
           </div>
         </div>
         {groups.map((g) => (
-          <nav className="nav-group" key={g.heading}>
-            <div className="nav-heading">{g.heading}</div>
+          <nav className="nav-group" key={g.heading || 'top'} aria-label={g.heading || 'Main'}>
+            {g.heading && <div className="nav-heading">{g.heading}</div>}
             {g.items.map((it) => (
               <NavLink key={it.to} to={it.to} end={it.end} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
                 {it.icon}
@@ -329,7 +340,8 @@ export function Shell({ role }: { role: Role }) {
             <Notifications role={role} />
           </div>
         </header>
-        {role === 'management' && <IncidentWatch />}
+        {/* Overview shows the newest network alert inline, so the floating alert is only for other pages */}
+        {role === 'management' && <IncidentWatch showCard={loc.pathname.replace(/\/$/, '') !== '/management'} />}
         {voice && <VoiceCommand onClose={() => setVoice(false)} />}
         <main className="content" id="main">
           <Outlet />
