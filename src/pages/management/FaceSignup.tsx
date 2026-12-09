@@ -36,7 +36,7 @@ export default function FaceSignup() {
     <>
       <PageHead
         title="Face sign-up"
-        sub="Sign up the demo participant for face recognition, so live sessions can mark attendance automatically. Consent comes first, and the photo stays on this device."
+        sub="Sign up the demo participants for face recognition, so live sessions can mark attendance automatically. Consent comes first, and the face template stays on this device."
         actions={
           <button className="btn" onClick={() => setTest(true)}>
             <ScanFace size={16} /> Test recognition
@@ -46,7 +46,7 @@ export default function FaceSignup() {
 
       <div className="metrics">
         <Metric label="In the face database" value={facePeople.length} foot={facePeople.map((p) => p.name).join(', ')} />
-        <Metric label="Signed up on this device" value={signed ? 'Yes' : 'Not yet'} foot={signed ? 'Ready for recognition' : 'Sign up before the demo'} />
+        <Metric label="Signed up on this device" value={`${signed} of ${facePeople.length}`} foot={signed === facePeople.length ? 'All ready for recognition' : 'Sign up everyone before the demo'} />
         <Metric label="Scan time" value="15 s" foot="Same scan as live sessions" />
         <Metric label="Match rule" value="75%" foot="Confidence needed to recognise someone" />
       </div>
@@ -56,7 +56,7 @@ export default function FaceSignup() {
           title="Face database"
           sub={
             <>
-              Demo participant for this proof of concept
+              Demo participants for this proof of concept
               <span className="face-note">This option is only for demo purposes. In production, the workflow would be configured based on feedback and information shared by the Universiti PIC.</span>
             </>
           }
@@ -112,7 +112,7 @@ export default function FaceSignup() {
                 <ShieldCheck size={16} /> The photo is checked on this device and turned into a face template (128 numbers).
               </li>
               <li>
-                <ShieldCheck size={16} /> In this demo the photo and template stay in this browser only. They are never uploaded or added to the website.
+                <ShieldCheck size={16} /> In this demo the face template stays in this browser only. It is never uploaded. The Dean’s and Deputy Dean’s photos are their public UM Expert profile photos.
               </li>
               <li>
                 <ShieldCheck size={16} /> Remove a person at any time. Their face data is deleted at once.
@@ -124,9 +124,9 @@ export default function FaceSignup() {
           </Panel>
           <Panel title="Demo tip" sub="Before presenting">
             <ol className="tk-steps">
-              <li>On the demo laptop, sign up Pranav Kuri with his photo or the camera.</li>
-              <li>Click Test recognition and look at the camera for 15 seconds.</li>
-              <li>His name appears with the match confidence. Anyone not signed up is not recognised.</li>
+              <li>On the demo laptop, sign up all three: Pranav Kuri, the Dean and the Deputy Dean. The camera gives the best match; the profile photo is a quick option.</li>
+              <li>Click Test recognition and the person looks at the camera for 15 seconds.</li>
+              <li>Their name appears with the match confidence. Anyone not signed up is not recognised.</li>
             </ol>
           </Panel>
         </div>
@@ -180,7 +180,8 @@ function SignUpModal({ person, onClose, onTest }: { person: FacePerson; onClose:
   const faces = useFaces()
   const [step, setStep] = useState<Step>('consent')
   const [consent, setConsent] = useState(false)
-  const [mode, setMode] = useState<'upload' | 'camera'>('upload')
+  const [mode, setMode] = useState<'profile' | 'upload' | 'camera'>(person.profilePhoto ? 'profile' : 'upload')
+  const [loadingProfile, setLoadingProfile] = useState(false)
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null)
   const [checks, setChecks] = useState<CheckState[]>(CHECKS.map(() => 'wait'))
   const [fail, setFail] = useState<string | null>(null)
@@ -188,7 +189,7 @@ function SignUpModal({ person, onClose, onTest }: { person: FacePerson; onClose:
   const [saved, setSaved] = useState<FaceRecord | null>(null)
   const cam = useCamera(step === 'photo' && mode === 'camera')
   const preview = useMemo(() => canvas?.toDataURL('image/jpeg', 0.9) ?? null, [canvas])
-  const first = person.name.split(' ')[0]
+  const first = person.short ?? person.name.split(' ')[0]
 
   const run = async (c: HTMLCanvasElement, src: FaceRecord['source']) => {
     setCanvas(c)
@@ -257,6 +258,20 @@ function SignUpModal({ person, onClose, onTest }: { person: FacePerson; onClose:
       run(await fileToCanvas(file), 'Photo upload')
     } catch {
       toast('That photo could not be opened. Try a JPG or PNG.', 'warn')
+    }
+  }
+
+  // One-click sign-up from the person's public profile photo (served from /faces).
+  const useProfile = async () => {
+    if (!person.profilePhoto) return
+    setLoadingProfile(true)
+    try {
+      const blob = await (await fetch(`${import.meta.env.BASE_URL}faces/${person.profilePhoto}`)).blob()
+      run(await fileToCanvas(new File([blob], person.profilePhoto, { type: blob.type || 'image/jpeg' })), 'Profile photo')
+    } catch {
+      toast('The profile photo could not be loaded. Upload a photo or use the camera instead.', 'warn')
+    } finally {
+      setLoadingProfile(false)
     }
   }
 
@@ -347,11 +362,23 @@ function SignUpModal({ person, onClose, onTest }: { person: FacePerson; onClose:
             value={mode}
             onChange={setMode}
             options={[
-              { id: 'upload', label: 'Upload a photo' },
-              { id: 'camera', label: 'Use the camera' },
+              ...(person.profilePhoto ? [{ id: 'profile' as const, label: 'Profile photo' }] : []),
+              { id: 'upload' as const, label: 'Upload a photo' },
+              { id: 'camera' as const, label: 'Use the camera' },
             ]}
           />
-          {mode === 'upload' ? (
+          {mode === 'profile' && person.profilePhoto ? (
+            <div className="face-profile">
+              <img src={`${import.meta.env.BASE_URL}faces/${person.profilePhoto}`} alt={`${person.name}, profile photo`} />
+              <div className="stack" style={{ gap: 8 }}>
+                <strong className="small">Use {first}’s UM Expert profile photo</strong>
+                <span className="xs muted">Quick option. For the most reliable match on the day, sign up with the camera instead.</span>
+                <button className="btn" disabled={loadingProfile} onClick={useProfile}>
+                  {loadingProfile ? <Loader2 size={15} className="spin" /> : <ScanFace size={15} />} Use this photo
+                </button>
+              </div>
+            </div>
+          ) : mode === 'upload' ? (
             <label className="face-drop">
               <ImageUp size={28} />
               <strong>Choose a photo of {first}</strong>
@@ -422,7 +449,7 @@ function SignUpModal({ person, onClose, onTest }: { person: FacePerson; onClose:
           <img className="face-thumb xl" src={saved.photo} alt={`${person.name}, signed-up photo`} />
           <h3>{person.name} is signed up</h3>
           <p className="small muted">
-            From {saved.source === 'Camera' ? 'the camera' : 'an uploaded photo'} at {saved.signedUpAt}. Stored on this device only.
+            From {saved.source === 'Camera' ? 'the camera' : saved.source === 'Profile photo' ? 'the profile photo' : 'an uploaded photo'} at {saved.signedUpAt}. Stored on this device only.
           </p>
         </div>
       )}

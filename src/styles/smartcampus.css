@@ -2588,3 +2588,26 @@ button.chip:hover {
   color: #fff;
   font-weight: 700;
 }
+
+/* Face sign-up: one-click profile photo option */
+.face-profile {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.face-profile img {
+  width: 96px;
+  height: 116px;
+  object-fit: cover;
+  border-radius: 10px;
+  flex: none;
+}
+@media (max-width: 520px) {
+  .face-profile {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

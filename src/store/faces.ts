@@ -9,7 +9,7 @@ export interface FaceRecord {
   personId: string
   photo: string // small JPEG data URL, shown only on this device
   descriptor: number[] // 128-number face template
-  source: 'Photo upload' | 'Camera'
+  source: 'Photo upload' | 'Camera' | 'Profile photo'
   consentBy: string
   signedUpAt: string
 }
